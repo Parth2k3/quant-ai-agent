@@ -1,0 +1,116 @@
+# AlphaDesk production-style topology (all open source).
+#
+#   docker compose up -d                    -> starts infra (PostgreSQL, Qdrant) + Airflow
+#   docker compose --profile serve up -d    -> additionally starts the API and dashboard
+#
+# Airflow runs in standalone mode and PRINTS THE ADMIN PASSWORD TO ITS LOGS:
+#   docker compose logs airflow | grep -i password
+# UIs: Airflow http://localhost:8080, Qdrant http://localhost:6333/dashboard,
+#      API http://localhost:8000/docs, dashboard http://localhost:8501
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: alphadesk-postgres
+    environment:
+      POSTGRES_USER: alphadesk
+      POSTGRES_PASSWORD: alphadesk
+      POSTGRES_DB: alphadesk
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alphadesk -d alphadesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: alphadesk-qdrant
+    volumes:
+      - qdrantdata:/qdrant/storage
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    healthcheck:
+      # The qdrant image ships no curl/wget; use bash's /dev/tcp probe.
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Airflow standalone: scheduler + webserver + triggerer in one container.
+  # NOTE: standalone mode creates an admin user and PRINTS ITS PASSWORD TO THE
+  # CONTAINER LOGS on first start (docker compose logs airflow | grep -i password).
+  airflow:
+    image: apache/airflow:2.9.3-python3.11
+    container_name: alphadesk-airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://alphadesk:alphadesk@postgres:5432/alphadesk
+      QDRANT_URL: http://qdrant:6333
+      # /opt/alphadesk holds the mounted project package so DAG tasks can
+      # "import alphadesk" at run time.
+      PYTHONPATH: /opt/alphadesk
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-AlphaDesk research your.name@example.com}
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./alphadesk:/opt/alphadesk/alphadesk
+      - ./requirements.txt:/opt/alphadesk/requirements.txt
+    ports:
+      - "8080:8080"
+    command: >
+      bash -c "pip install --no-cache-dir -r /opt/alphadesk/requirements.txt
+      && airflow standalone"
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: alphadesk-app:latest
+    container_name: alphadesk-api
+    profiles: ["serve"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://alphadesk:alphadesk@postgres:5432/alphadesk
+      QDRANT_URL: http://qdrant:6333
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-AlphaDesk research your.name@example.com}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+    ports:
+      - "8000:8000"
+    command: uvicorn alphadesk.api:app --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+
+  dashboard:
+    image: alphadesk-app:latest
+    container_name: alphadesk-dashboard
+    profiles: ["serve"]
+    depends_on:
+      - api
+    environment:
+      DATABASE_URL: postgresql+psycopg2://alphadesk:alphadesk@postgres:5432/alphadesk
+      QDRANT_URL: http://qdrant:6333
+      # Base URL the Streamlit dashboard uses to reach the FastAPI service.
+      ALPHADESK_API_URL: http://api:8000
+      API_BASE_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    command: streamlit run alphadesk/dashboard.py --server.port 8501 --server.address 0.0.0.0
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  qdrantdata:

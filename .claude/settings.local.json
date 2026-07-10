@@ -7,7 +7,13 @@
       "PowerShell(.\\\\.venv\\\\Scripts\\\\python.exe -m pip install -r requirements.txt -q)",
       "PowerShell(git init)",
       "PowerShell(git add -A)",
-      "PowerShell(git commit -m \"Scaffold: contracts \\(config, schemas, db, vectorstore, llm\\), requirements\" --quiet)"
+      "PowerShell(git commit -m \"Scaffold: contracts \\(config, schemas, db, vectorstore, llm\\), requirements\" --quiet)",
+      "PowerShell(& \".\\\\.venv\\\\Scripts\\\\python.exe\" -c \"import pandas, numpy, yfinance, sqlalchemy, duckdb, duckdb_engine, qdrant_client, langgraph, langchain_core, langchain_ollama, langchain_openai, fastapi, uvicorn, streamlit, plotly, feedparser, bs4, vaderSentiment, pydantic, pydantic_settings, fastembed, httpx, pytest; print\\('all imports OK'\\)\")",
+      "PowerShell(& \".\\\\.venv\\\\Scripts\\\\python.exe\" -c \"from alphadesk import config, schemas, db, vectorstore, llm; s = config.get_settings\\(\\); print\\('contracts import OK; db url:', s.database_url\\); print\\('provider:', llm.active_provider\\(\\)\\)\")",
+      "Skill(dataviz)",
+      "Skill(dataviz:*)",
+      "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" -m py_compile \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\airflow\\\\dags\\\\market_data_dag.py\" \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\airflow\\\\dags\\\\sec_filings_dag.py\"; echo \"py_compile exit: $LASTEXITCODE\")",
+      "PowerShell(git add -A; git status --short | Measure-Object -Line | Select-Object -ExpandProperty Lines; Get-ChildItem -Recurse -File alphadesk, tests, scripts, airflow | Select-Object -ExpandProperty FullName | ForEach-Object { $_.Replace\\(\\(Get-Location\\).Path + '\\\\', ''\\) })"
     ]
   }
 }
