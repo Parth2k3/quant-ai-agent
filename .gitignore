@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+*.duckdb
+*.duckdb.wal
+.pytest_cache/
+.streamlit/
+airflow/logs/
+airflow/plugins/
+.model_cache/

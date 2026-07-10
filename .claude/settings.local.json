@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(python --version; pip --version; \\(Get-Command python\\).Source)",
+      "PowerShell(python -m venv .venv)",
+      "PowerShell(.\\\\.venv\\\\Scripts\\\\python.exe -m pip install --upgrade pip -q)",
+      "PowerShell(.\\\\.venv\\\\Scripts\\\\python.exe -m pip install -r requirements.txt -q)",
+      "PowerShell(git init)",
+      "PowerShell(git add -A)",
+      "PowerShell(git commit -m \"Scaffold: contracts \\(config, schemas, db, vectorstore, llm\\), requirements\" --quiet)"
+    ]
+  }
+}
