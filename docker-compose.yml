@@ -95,6 +95,9 @@ services:
     restart: unless-stopped
 
   dashboard:
+    # Same image as the api service; declaring build here too lets compose
+    # build it even when the api container has not been created yet.
+    build: .
     image: alphadesk-app:latest
     container_name: alphadesk-dashboard
     profiles: ["serve"]

@@ -10,8 +10,10 @@ embedder so the demo still functions, with a clear warning.
 """
 from __future__ import annotations
 
+import atexit
 import hashlib
 import math
+import os
 import re
 import uuid
 import warnings
@@ -21,7 +23,7 @@ from typing import Iterable, Optional
 from qdrant_client import QdrantClient
 from qdrant_client import models as qm
 
-from .config import get_settings
+from .config import DATA_DIR, get_settings
 
 _client: QdrantClient | None = None
 
@@ -45,6 +47,11 @@ def reset_client() -> None:
         except Exception:
             pass
     _client = None
+
+
+# Close the embedded Qdrant client before interpreter teardown; its __del__
+# raises noisy ImportErrors when it runs during shutdown.
+atexit.register(reset_client)
 
 
 # --------------------------------------------------------------------------- #
@@ -81,10 +88,16 @@ class HashingEmbedder:
 
 class FastEmbedEmbedder:
     def __init__(self, model_name: str):
+        # HF's Xet transfer backend is blocked by many corporate proxies
+        # (403 from cas-server.xethub.hf.co); the plain CDN path always works.
+        os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
         from fastembed import TextEmbedding  # lazy: heavy import
 
         self.name = model_name
-        self._model = TextEmbedding(model_name=model_name)
+        self._model = TextEmbedding(
+            model_name=model_name,
+            cache_dir=str(DATA_DIR / "model_cache"),  # persistent, not %TEMP%
+        )
 
     def embed(self, texts: Iterable[str]) -> list[list[float]]:
         return [v.tolist() for v in self._model.embed(list(texts))]
@@ -179,8 +192,16 @@ def search(query: str, ticker: Optional[str] = None, top_k: int = 6) -> list[dic
         with_payload=True,
     ).points
     out = []
+    current = getattr(get_embedder(), "name", "unknown")
     for h in hits:
         p = h.payload or {}
+        stored = p.get("embedder", "")
+        if stored and stored != current:
+            warnings.warn(
+                f"chunks were embedded with '{stored}' but queried with "
+                f"'{current}'; re-ingest filings for reliable retrieval.",
+                stacklevel=2,
+            )
         out.append(
             {
                 "id": str(h.id),

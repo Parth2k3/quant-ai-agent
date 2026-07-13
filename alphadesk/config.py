@@ -78,4 +78,8 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    # Corporate TLS-inspection support (no-op on open networks; see certs.py).
+    from . import certs
+
+    certs.configure_certificates(DATA_DIR)
     return Settings()

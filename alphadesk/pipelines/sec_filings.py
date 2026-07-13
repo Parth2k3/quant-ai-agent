@@ -10,9 +10,15 @@ import time
 from functools import lru_cache
 from typing import Any
 
+import warnings
+
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+# Some EDGAR primary documents are inline-XBRL (XML-flavoured); lxml's HTML
+# parser handles them fine, so silence bs4's advisory.
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
 from alphadesk import db, vectorstore
 from alphadesk.config import get_settings
@@ -161,6 +167,12 @@ def _extract_text(html: str) -> str:
     # Normalize curly quotes (u+2018/2019/201c/201d) to ASCII equivalents.
     for src, dst in ((chr(8217), "'"), (chr(8216), "'"), (chr(8220), '"'), (chr(8221), '"')):
         text = text.replace(src, dst)
+    # Bullets (u+2022, private-use ), dashes and stray replacement chars.
+    for src, dst in (
+        (chr(8226), "- "), (chr(61623), "- "), (chr(8211), "-"), (chr(8212), "--"),
+        (chr(65533), " "),
+    ):
+        text = text.replace(src, dst)
     lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in text.split("\n")]
     text = "\n".join(lines)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
@@ -233,7 +245,12 @@ def ingest_filings(
             cik=cik, accession=accession.replace("-", ""), doc=filing["primary_document"]
         )
         try:
-            html = _get(url).text
+            resp = _get(url)
+            # EDGAR serves UTF-8 but rarely sends a charset header, which makes
+            # requests fall back to ISO-8859-1 and mangle bullets/quotes.
+            html = resp.content.decode(resp.encoding or "utf-8", errors="replace") \
+                if resp.encoding and "charset" in resp.headers.get("Content-Type", "").lower() \
+                else resp.content.decode("utf-8", errors="replace")
         except RuntimeError as exc:
             print(f"[sec_filings] WARNING: skipping {filing['form']} {accession} for {tk}: {exc}")
             continue

@@ -13,3 +13,12 @@ Layers:
 """
 
 __version__ = "0.1.0"
+
+# Configure corporate-proxy CA trust BEFORE any HTTP library issues a request
+# (yfinance/curl_cffi read CURL_CA_BUNDLE per request, but only if it is set
+# in the environment by then). Idempotent, cheap, and a no-op when the user
+# already manages CA env vars or sets ALPHADESK_AUTO_CA=0.
+from .certs import configure_certificates as _configure_certificates
+from .config import DATA_DIR as _DATA_DIR
+
+_configure_certificates(_DATA_DIR)

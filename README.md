@@ -283,10 +283,23 @@ network or your `./data` directory.
 
 ## Troubleshooting
 
-- **Corporate proxy blocks the embedding model download.** The vector store
-  automatically falls back to a deterministic hashing embedder with a
-  warning. Everything keeps working; retrieval quality is reduced. Fix the
-  proxy or pre-download the fastembed model to restore semantic search.
+- **TLS errors on corporate networks** (`curl: (60) SSL certificate problem:
+  unable to get local issuer certificate` from yfinance/EDGAR/model
+  downloads). Corporate proxies re-sign HTTPS with an internal root CA that
+  Python's certifi bundle does not know. On Windows, AlphaDesk handles this
+  automatically at import time: `alphadesk/certs.py` merges the OS
+  certificate store into `data/ca-bundle.pem` and exports
+  `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, and `SSL_CERT_FILE` (verification
+  stays ON). Disable with `ALPHADESK_AUTO_CA=0`, or pre-set any of those env
+  vars to manage CA bundles yourself.
+- **Corporate proxy blocks the embedding model download.** AlphaDesk already
+  disables HuggingFace's Xet transfer backend (`HF_HUB_DISABLE_XET=1`), whose
+  CAS endpoint many proxies block, and downloads over the plain CDN. If the
+  download still fails, the vector store falls back to a deterministic
+  hashing embedder with a warning: everything keeps working with reduced
+  retrieval quality. If filings were ingested with one embedder and queried
+  with another, a warning tells you to re-ingest (`python -m
+  alphadesk.pipelines.run_all --tickers ...`).
 - **SEC EDGAR returns 403 or blocks requests.** EDGAR requires a descriptive
   `User-Agent` including a contact address. Set `SEC_USER_AGENT` to something
   like `YourName your.email@example.com` before running the filings pipeline.

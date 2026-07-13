@@ -22,6 +22,7 @@ from sqlalchemy import (
     Float,
     Integer,
     MetaData,
+    Sequence,
     String,
     Table,
 )
@@ -54,7 +55,8 @@ macro_indicators = Table(
 ingestion_log = Table(
     "ingestion_log",
     metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
+    # Explicit Sequence: portable autoincrement (DuckDB has no SERIAL type).
+    Column("id", Integer, Sequence("ingestion_log_id_seq"), primary_key=True),
     Column("pipeline", String(64)),
     Column("entity", String(32)),
     Column("rows", Integer),

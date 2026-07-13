@@ -7,8 +7,6 @@ by name, on alphadesk.agents.sentiment.
 """
 from __future__ import annotations
 
-import inspect
-
 import pytest
 
 from alphadesk.agents import portfolio_manager
@@ -81,45 +79,21 @@ def patch_fetch_news(monkeypatch) -> None:
         monkeypatch.setattr(sentiment_mod, "fetch_news", fake_fetch_news)
 
 
-def _run_pm(quant: QuantReport, fund: FundamentalReport, sent: SentimentReport):
-    """Call run_pm, binding arguments by parameter name so the test does not
-    depend on the exact ordering chosen by the agents module."""
-    fn = portfolio_manager.run_pm
-    sig = inspect.signature(fn)
-    kwargs = {}
-    for name in sig.parameters:
-        low = name.lower()
-        if "quant" in low:
-            kwargs[name] = quant
-        elif "fund" in low:
-            kwargs[name] = fund
-        elif "sent" in low:
-            kwargs[name] = sent
-        elif "tick" in low:
-            kwargs[name] = "TEST"
-    required = [
-        p.name
-        for p in sig.parameters.values()
-        if p.default is inspect.Parameter.empty
-        and p.kind
-        in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
-    ]
-    if any(name not in kwargs for name in required):
-        return fn(quant, fund, sent)  # fall back to conventional ordering
-    return fn(**kwargs)
+def _run_pm(
+    quant: QuantReport, fund: FundamentalReport, sent: SentimentReport
+) -> InvestmentThesis:
+    """run_pm(ticker, fundamental, quant, sentiment, ...) -> (thesis, events)."""
+    thesis, _events = portfolio_manager.run_pm("TEST", fund, quant, sent)
+    return thesis
 
 
-def _validate(thesis: InvestmentThesis, fund: FundamentalReport):
-    """Call validate_thesis whether it takes the FundamentalReport or the
-    raw list of retrieved chunk ids as its evidence argument."""
-    fn = portfolio_manager.validate_thesis
-    params = list(inspect.signature(fn).parameters.values())
-    if len(params) == 1:
-        return fn(thesis)
-    second = params[1].name.lower()
-    if "chunk" in second or second.endswith("ids"):
-        return fn(thesis, fund.retrieved_chunk_ids)
-    return fn(thesis, fund)
+def _validate(
+    thesis: InvestmentThesis,
+    fund: FundamentalReport,
+    quant: QuantReport,
+    sent: SentimentReport,
+) -> list[str]:
+    return portfolio_manager.validate_thesis(thesis, fund, quant, sent)
 
 
 def _issue_text(result) -> str:
@@ -138,8 +112,9 @@ def _issue_text(result) -> str:
 # Quantitative Analyst                                                         #
 # --------------------------------------------------------------------------- #
 def test_run_quant_produces_metrics_and_sql(seeded) -> None:
-    report = run_quant("TEST")
+    report, events = run_quant("TEST")
     assert isinstance(report, QuantReport)
+    assert events, "the quant agent should emit AgentEvents"
     assert report.ticker == "TEST"
     assert report.metrics.last_close is not None
     assert report.metrics.ma_50 is not None
@@ -151,7 +126,7 @@ def test_run_quant_produces_metrics_and_sql(seeded) -> None:
 # --------------------------------------------------------------------------- #
 def test_run_sentiment_scores_canned_news(seeded, monkeypatch) -> None:
     patch_fetch_news(monkeypatch)
-    report = run_sentiment("TEST")
+    report, _events = run_sentiment("TEST")
     assert isinstance(report, SentimentReport)
     assert -1.0 <= report.score <= 1.0
     assert report.n_articles == 5
@@ -161,7 +136,7 @@ def test_run_sentiment_scores_canned_news(seeded, monkeypatch) -> None:
 # Fundamental Analyst (RAG)                                                    #
 # --------------------------------------------------------------------------- #
 def test_run_fundamental_cites_only_retrieved_chunks(seeded) -> None:
-    report = run_fundamental("TEST")
+    report, _events = run_fundamental("TEST")
     assert isinstance(report, FundamentalReport)
     assert len(report.risk_factors) >= 3
     assert report.retrieved_chunk_ids, "retrieval should record chunk ids"
@@ -179,9 +154,9 @@ def test_run_fundamental_cites_only_retrieved_chunks(seeded) -> None:
 # --------------------------------------------------------------------------- #
 def test_validate_thesis_flags_fabricated_citation(seeded, monkeypatch) -> None:
     patch_fetch_news(monkeypatch)
-    quant = run_quant("TEST")
-    fund = run_fundamental("TEST")
-    sent = run_sentiment("TEST")
+    quant, _ = run_quant("TEST")
+    fund, _ = run_fundamental("TEST")
+    sent, _ = run_sentiment("TEST")
 
     thesis = _run_pm(quant, fund, sent)
     assert isinstance(thesis, InvestmentThesis)
@@ -202,7 +177,7 @@ def test_validate_thesis_flags_fabricated_citation(seeded, monkeypatch) -> None:
         )
     )
 
-    text = _issue_text(_validate(bad, fund))
+    text = _issue_text(_validate(bad, fund, quant, sent))
     assert text, "validator should report the fabricated citation"
     assert any(
         token in text for token in ("bogus", "citation", "chunk", "hallucin", "invalid")
