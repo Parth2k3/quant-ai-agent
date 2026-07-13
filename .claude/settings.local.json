@@ -18,7 +18,19 @@
       "PowerShell(& \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_agents.py -q --tb=short 2>$null)",
       "PowerShell(& \".\\\\.venv\\\\Scripts\\\\python.exe\" -m alphadesk.pipelines.run_all --tickers NVDA AAPL --period 2y --skip-filings)",
       "PowerShell(& \".\\\\.venv\\\\Scripts\\\\python.exe\" -m alphadesk.analyze NVDA)",
-      "PowerShell($h = Invoke-RestMethod http://127.0.0.1:8000/health; $h | ConvertTo-Json -Depth 4; $p = Invoke-RestMethod 'http://127.0.0.1:8000/prices/NVDA?days=10'; \"prices rows: $\\($p.rows.Count\\), last: $\\($p.rows[-1].trade_date\\) close=$\\($p.rows[-1].close\\)\")"
+      "PowerShell($h = Invoke-RestMethod http://127.0.0.1:8000/health; $h | ConvertTo-Json -Depth 4; $p = Invoke-RestMethod 'http://127.0.0.1:8000/prices/NVDA?days=10'; \"prices rows: $\\($p.rows.Count\\), last: $\\($p.rows[-1].trade_date\\) close=$\\($p.rows[-1].close\\)\")",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\verify_quant.py\")",
+      "Bash(python -c \"import sys; print\\(sys.executable\\)\")",
+      "Bash(where python *)",
+      "Bash(\"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent *)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -c \"import langgraph.version 2>None; import importlib.metadata as md; [print\\(p, md.version\\(p\\)\\) for p in ['langgraph','langchain-core','pydantic','yfinance','qdrant-client','duckdb','pandas','feedparser','vaderSentiment']]\")",
+      "Bash(\"/c/Users/pn49228/Desktop/quant agent *)",
+      "Bash(ALPHADESK_AUTO_CA=0 \"C:/Users/pn49228/Desktop/quant agent ai/.venv/Scripts/python.exe\" repro_ma.py)",
+      "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\check_rsi.py\")",
+      "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\probe_json.py\")",
+      "Bash(MPLBACKEND=Agg ./.venv/Scripts/python.exe -c ' *)",
+      "PowerShell(git add .claude/settings.local.json)",
+      "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\probe_loop.py\")"
     ]
   }
 }
