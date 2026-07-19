@@ -10,3 +10,6 @@ data/
 airflow/logs/
 airflow/plugins/
 .model_cache/
+.claude/
+venv/
+tests/

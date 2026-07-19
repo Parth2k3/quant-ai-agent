@@ -30,7 +30,10 @@
       "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\probe_json.py\")",
       "Bash(MPLBACKEND=Agg ./.venv/Scripts/python.exe -c ' *)",
       "PowerShell(git add .claude/settings.local.json)",
-      "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\probe_loop.py\")"
+      "PowerShell(& \"C:\\\\Users\\\\pn49228\\\\Desktop\\\\quant agent ai\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\pn49228\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-pn49228-Desktop-quant-agent-ai\\\\64496cc3-55c3-4361-a82f-28fb2150564d\\\\scratchpad\\\\probe_loop.py\")",
+      "PowerShell(docker version --format '{{.Server.Version}}')",
+      "PowerShell(docker image ls --format '{{.Repository}}:{{.Tag}}')",
+      "Bash('C:/Users/pn49228/Desktop/quant agent *)"
     ]
   }
 }
